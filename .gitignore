@@ -1,0 +1,23 @@
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editores de código e IDEs
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Node.js (por si a futuro agregás herramientas de build o dependencias)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Archivos temporales o cachés
+*.log
+.temp/
+.tmp/

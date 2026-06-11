@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Veterinaria - Tienda</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        .hero-bg {
+            background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('https://images.unsplash.com/photo-1583337130417-3346a1be7dee?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+        }
+        .service-card:hover {
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+        }
+
+        /* Botón de audio fijo superior derecho */
+        #audio-panel {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            background: #ffffffcc;
+            border: 1.5px solid #bfdbfe;
+            border-radius: 999px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+            backdrop-filter: blur(8px);
+        }
+
+        #audio-btn-nav {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #eff6ff;
+            border: 1.5px solid #bfdbfe;
+            border-radius: 999px;
+            padding: 8px 14px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1d4ed8;
+            font-family: 'Poppins', sans-serif;
+            transition: background 0.2s, border-color 0.2s, color 0.2s;
+            white-space: nowrap;
+        }
+
+        #audio-btn-nav:hover {
+            background: #dbeafe;
+            border-color: #93c5fd;
+        }
+
+        #audio-btn-nav.playing {
+            background: #f0fdf4;
+            border-color: #86efac;
+            color: #15803d;
+        }
+
+        #audio-btn-nav.playing:hover {
+            background: #dcfce7;
+            border-color: #4ade80;
+        }
+
+        #audio-btn-nav i {
+            font-size: 14px;
+        }
+
+        #volume-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 90px;
+            height: 4px;
+            border-radius: 2px;
+            background: #bfdbfe;
+            outline: none;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        #volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        #volume-slider::-webkit-slider-thumb:hover {
+            background: #1d4ed8;
+        }
+
+        #audio-panel.playing #volume-slider {
+            background: #86efac;
+        }
+
+        #audio-panel.playing #volume-slider::-webkit-slider-thumb {
+            background: #15803d;
+        }
+
+        @keyframes wave {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(1.8); }
+        }
+
+        .wave-bar {
+            display: inline-block;
+            width: 3px;
+            height: 10px;
+            border-radius: 2px;
+            background: #2563eb;
+            animation: wave 0.8s ease-in-out infinite;
+        }
+
+        .wave-bar:nth-child(1) { animation-delay: 0s; }
+        .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+
+        #audio-panel.paused .wave-bar {
+            animation-play-state: paused;
+        }
+
+        /* Configuración General */
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 0;
+            display: flex; /* Permite que el menú y el contenido estén lado a lado */
+            min-height: 100vh;
+        }
+
+        /* --- MENÚ LATERAL --- */
+        .sidebar {
+            width: 260px;
+            background-color: #2c3e50;
+            color: white;
+            padding: 20px;
+            position: sticky; /* Se queda fijo al hacer scroll */
+            top: 0;
+            height: 100vh;
+        }
+
+        .sidebar h2 {
+            font-size: 1.2rem;
+            border-bottom: 2px solid #34495e;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .sidebar ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .sidebar ul li {
+            margin: 15px 0;
+        }
+
+        .sidebar ul li a {
+            color: #ecf0f1;
+            text-decoration: none;
+            font-size: 1rem;
+            display: block;
+            padding: 10px;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+
+        .sidebar ul li a:hover {
+            background-color: #3498db;
+        }
+
+        /* --- CONTENIDO PRINCIPAL --- */
+        .main-content {
+            flex-grow: 1; /* Ocupa el resto del espacio */
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+
+        /* Contenedor de Productos (El Grid) */
+        .productos-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        /* Tarjeta de Producto Individual */
+        .producto-card {
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            padding: 15px;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .producto-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .producto-card img {
+            max-width: 100%;
+            height: 150px;
+            object-fit: contain;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 10px;
+        }
+
+        .producto-card h3 {
+            font-size: 1rem;
+            color: #333;
+            margin: 10px 0;
+            height: 45px;
+            overflow: hidden;
+        }
+
+        .precio {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #B12704;
+            margin: 10px 0;
+        }
+
+        .boton-comprar {
+            background-color: #ffd814;
+            border: 1px solid #fcd200;
+            border-radius: 20px;
+            padding: 10px 15px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+        }
+
+        .boton-comprar:hover {
+            background-color: #f7ca00;
+        }
+
+        /* Responsivo: Si la pantalla es pequeña, el menú sube */
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+        }
+     
+.btn-regresar-grande {
+    /* Centrado */
+    display: block;
+    margin: 20px auto; /* 20px de separación arriba/abajo y auto a los lados */
+    
+    /* Tamaño y Forma */
+    padding: 15px 30px;      /* Más grande: 15px arriba/abajo, 40px a los lados */
+    font-size: 1.1rem;       /* Texto un poco más grande */
+    border-radius: 50px;     /* Esquinas totalmente redondeadas */
+    
+    /* Estética */
+    background-color: #fcd200;
+    color: #333;
+    border: none;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1); /* Sombra suave para que resalte */
+    transition: all 0.3s ease;
+}
+
+.btn-regresar-grande:hover {
+    background-color: #3498db;
+    transform: scale(1.05); /* Se agranda un poquito al pasar el mouse */
+    box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+}
+
+.btn-regresar-grande:active {
+    transform: scale(0.98); /* Efecto de "clic" */
+}   
+
+    </style>
+</head>
+<body>
+
+    <audio id="bg-audio" loop preload="auto">
+        <source src="audio.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="audio-panel" class="paused">
+        <button id="audio-btn-nav" title="Activar música">
+            <span class="wave-bars" style="display:flex; align-items:center; gap:2px; margin-right:2px;">
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+                <span class="wave-bar"></span>
+            </span>
+            <span id="audio-label">Música</span>
+        </button>
+        <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.7" title="Volumen">
+    </div>
+
+    <aside class="sidebar">
+        <h2 style="text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; border-bottom: 2px solid #34495e; padding-bottom: 10px; margin-bottom: 20px;"> 
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <img src="imagenes/logo.jpg" alt="CaniPets Logo" style="width: 60px; height: 60px; border-radius: 50%;"> 
+                <span style="font-size: 1.5rem; font-weight: bold; color: #2563eb;">CaniPets</span>
+            </div>
+            <span style="width: 100%; text-align: center; font-size: 1.2rem; color: #ecf0f1;">Categorías</span>
+        </h2>
+        <ul>
+            <li><a href="#perros"> Perros</a></li>
+            <li><a href="#gatos"> Gatos</a></li>
+            <li><a href="#aves"> Aves</a></li>
+            <li><a href="#roedores"> Roedores</a></li>
+        </ul>
+        <a href="index.html" class="btn-regresar-grande">
+            Regresar al Inicio
+        </a>      
+    </aside>
+
+    <main class="main-content">
+        <h1>Alimentos</h1>
+
+        <h2 id="perros" style="text-align: center;">Perros</h2>
+
+        <div class="productos-container">
+            <div class="producto-card">
+                <img src="imagenes/dog.jpg" alt="Nexgard">
+                <h3>Alimento Para Mascotas Dog Cow X2 kg</h3>
+                <p class="precio">23.000</p>
+                <button class="boton-comprar">Agregar al carrito</button>
+            </div>
+
+            <div class="producto-card">
+                <img src="imagenes/pedigree.jpg" alt="Mucotox">
+                <h3>Pedigree - Alimento Humedo Para Mascotas</h3>
+                <p class="precio">3.300</p>
+                <button class="boton-comprar">Agregar al carrito</button>
+            </div>
+
+            <div class="producto-card">
+                <img src="imagenes/agility.jpg" alt="Adaptil">
+                <h3>Agility - Gold premios Perros 250g</h3>
+                <p class="precio">20.000</p>
+                <button class="boton-comprar">Agregar al carrito</button>
+            </div>
+
+            <div class="producto-card">
+                <img src="imagenes/completo.jpg" alt="Amoxin">
+                <h3>Magic Friends- Alimento Completo Para Perros</h3>
+                <p class="precio">7.000</p>
+                <button class="boton-comprar">Agregar al carrito</button>
+            </div>
+        </div>
+
+        <h2 id="gatos" style="text-align: center;">Gatos</h2>
+
+        <div class="productos-container">
+             <div class="producto-card">
+                <img src="imagenes/whiskas.jpg" alt="Lindopel">
+            <h3>Whiskas - Alimento Seco Para Gato Adulto</h3>
+                <p class="precio">36.000</p>
+                <button class="boton-comprar">Agregar al carrito</button>
+            </div>
+             <div class="producto-card">
+                <img src="imagenes/felix.jpg" alt="Credelio">
+                <h3>Purina - Comida Humeda Para Gatos Felix</h3>
+                <p class="precio">3.500</p>
+                <button class="boton-comprar">Agregar al carrito</button>
+            </div>
+             <div class="producto-card">
+                <img src="imagenes/gold.jpg" alt="Carvantel">
+                <h3>Agility - Gold Premios Para Gatos 100 g</h3>
+                <p class="precio">10.000</p>
+                <button class="boton-comprar">Agregar al carrito</button>
+            </div>
+             <div class="producto-card">
+                <img src="imagenes/pollo.jpg" alt="Lysin">
+                <h3>Chunky - Pollo comida Para Gatos 8 kg</h3>
+                <p class="precio">105.000</p>
+                <button class="boton-comprar">Agregar al carrito</button>
+            </div>
+        </div>
+
+        <h2 id="aves" style="text-align: center;">Aves</h2>
+
+        <div class="productos-container">
+            <div class="producto-card">
+                <img src="imagenes/vitagrano.jpg" alt="Antiparasitario para Aves">
+                <h3>Vitagrano- Alimento Para Aves 300 g</h3>
+                <p class="precio">5.000</p>
+                <button class="boton-comprar">Agregar al carrito</button>
+            </div>
+
+            <div class="producto-card">
+                <img src="imagenes/psittacus.jpg" alt="Suplemento Vitamínico para Aves">
+                <h3>Psittacus - Fórmula De Alta Proteína Para Aves</h3>
+                <p class="precio">105.000</p>
+                <button class="boton-comprar">Agregar al carrito</button>
+            </div>
+
+            <div class="producto-card">
+            <img src="imagenes/snack.jpg" alt="Tratamiento para Plumas">
+                <h3>Cunipic - Barrita Snack Deluxe Para Canaríos 60g</h3>
+                <p class="precio">17.000</p>
+                <button class="boton-comprar">Agregar al carrito</button>
+            </div>
+
+            <div class="producto-card">
+                <img src="imagenes/premios.jpg" alt="Antibiótico para Aves">
+                <h3>Versele- Laga Premios Para pajaros 600 g</h3>
+                <p class="precio">33.000</p>
+                <button class="boton-comprar">Agregar al carrito</button>
+            </div>
+        </div>
+
+        <h2 id="roedores" style="text-align: center;">Roedores</h2>
+
+        <div class="productos-container">
+            <div class="producto-card">
+                <img src="imagenes/barrita.jpg" alt="Antiparasitario para Roedores">
+                <h3>Vitakraft - Barrita Para Hamsters Con miel</h3>
+                <p class="precio">12.500</p>
+                <button class="boton-comprar">Agregar al carrito</button>
+            </div>
+
+            <div class="producto-card">
+            <img src="imagenes/sunny.jpg" alt="Suplemento para Roedores">
+                <h3>Sunny- Tropifit Comida Nutricional Para Conejosl</h3>
+                <p class="precio">15.000</p>
+                <button class="boton-comprar">Agregar al carrito</button>
+            </div>
+
+            <div class="producto-card">
+                <img src="imagenes/hasmter.jpg" alt="Calmante para Roedores">
+                <h3>Cunipic - Premium Hamster y Gerbil</h3>
+                <p class="precio">24.000</p>
+                <button class="boton-comprar">Agregar al carrito</button>
+            </div>
+
+            <div class="producto-card">
+                <img src="imagenes/ratoncito.jpg" alt="Tratamiento Dental">
+                <h3>Suprem Science Alimento selectivo Para Hamster</h3>
+                <p class="precio">22.000</p>
+                <button class="boton-comprar">Agregar al carrito</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const audio = document.getElementById('bg-audio');
+            const audioPanel = document.getElementById('audio-panel');
+            const btnNav = document.getElementById('audio-btn-nav');
+            const label = document.getElementById('audio-label');
+            const volumeSlider = document.getElementById('volume-slider');
+            let playing = false;
+
+            audio.volume = parseFloat(volumeSlider.value);
+
+            volumeSlider.addEventListener('input', function () {
+                audio.volume = parseFloat(this.value);
+            });
+
+            function setPlaying(state) {
+                playing = state;
+                if (state) {
+                    audioPanel.classList.add('playing');
+                    audioPanel.classList.remove('paused');
+                    btnNav.classList.add('playing');
+                    label.textContent = 'Pausar';
+                } else {
+                    audioPanel.classList.remove('playing');
+                    audioPanel.classList.add('paused');
+                    btnNav.classList.remove('playing');
+                    label.textContent = 'Música';
+                }
+            }
+
+            function toggleAudio() {
+                if (!playing) {
+                    audio.play().then(() => setPlaying(true)).catch(() => {});
+                } else {
+                    audio.pause();
+                    setPlaying(false);
+                }
+            }
+
+            btnNav.addEventListener('click', toggleAudio);
+
+            audio.play().then(() => setPlaying(true)).catch(() => {});
+        });
+    </script>
+</body>
+</html>

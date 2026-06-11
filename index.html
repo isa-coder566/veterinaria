@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CaniPets - Veterinaria y Estética</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        .hero-bg {
+            background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('https://images.unsplash.com/photo-1583337130417-3346a1be7dee?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+        }
+        .service-card:hover {
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+        }
+
+        /* Botón de audio en navbar */
+        #audio-btn-nav {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #eff6ff;
+            border: 1.5px solid #bfdbfe;
+            border-radius: 999px;
+            padding: 6px 14px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1d4ed8;
+            font-family: 'Poppins', sans-serif;
+            transition: background 0.2s, border-color 0.2s, color 0.2s;
+            white-space: nowrap;
+        }
+        #audio-btn-nav:hover {
+            background: #dbeafe;
+            border-color: #93c5fd;
+        }
+        #audio-btn-nav.playing {
+            background: #f0fdf4;
+            border-color: #86efac;
+            color: #15803d;
+        }
+        #audio-btn-nav.playing:hover {
+            background: #dcfce7;
+            border-color: #4ade80;
+        }
+        #audio-btn-nav i {
+            font-size: 14px;
+        }
+
+        /* Barra de volumen */
+        #volume-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 70px;
+            height: 4px;
+            border-radius: 2px;
+            background: #bfdbfe;
+            outline: none;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        #volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        #volume-slider::-webkit-slider-thumb:hover {
+            background: #1d4ed8;
+        }
+        .playing #volume-slider {
+            background: #86efac;
+        }
+        .playing #volume-slider::-webkit-slider-thumb {
+            background: #15803d;
+        }
+
+        /* Animación de ondas cuando está reproduciendo */
+        @keyframes wave {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(1.8); }
+        }
+        .wave-bar {
+            display: inline-block;
+            width: 3px;
+            height: 10px;
+            border-radius: 2px;
+            background: #2563eb;
+            animation: wave 0.8s ease-in-out infinite;
+        }
+        .playing .wave-bar {
+            background: #15803d;
+        }
+        .wave-bar:nth-child(1) { animation-delay: 0s; }
+        .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+        .paused .wave-bar {
+            animation-play-state: paused;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <!-- Audio (sin controles visuales propios) -->
+    <audio id="bg-audio" loop preload="auto">
+        <source src="audio.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Navegación -->
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                 <img src="imagenes/logo.jpg" alt="CaniPets Logo" class="w-25 h-20 rounded-full">
+                <span class="text-2xl font-bold text-blue-600">CaniPets</span>
+            </div>
+            <div class="hidden md:flex items-center space-x-8 font-medium">
+                <a href="#inicio" class="hover:text-blue-500 transition">Inicio</a>
+                <a href="#servicios" class="hover:text-blue-500 transition">Servicios</a>
+                <a href="#tienda" class="hover:text-blue-500 transition">Tienda</a>
+                <a href="#nosotros" class="hover:text-blue-500 transition">Nosotros</a>
+                <a href="#contacto" class="hover:text-blue-500 transition">Contacto</a>
+
+                <!-- Botón de audio con ondas + volumen -->
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <button id="audio-btn-nav" title="Activar música">
+                        <span class="wave-bars" style="display:flex; align-items:center; gap:2px; margin-right:2px;">
+                            <span class="wave-bar"></span>
+                            <span class="wave-bar"></span>
+                            <span class="wave-bar"></span>
+                        </span>
+                        <span id="audio-label">Música</span>
+                    </button>
+                    <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.7" title="Volumen">
+                </div>
+            </div>
+
+            <!-- Hamburguesa mobile (incluye botón audio pequeño) -->
+            <div class="md:hidden flex items-center gap-3">
+                <button id="audio-btn-mobile" title="Música"
+                    style="width:36px;height:36px;border-radius:50%;background:#eff6ff;border:1.5px solid #bfdbfe;color:#1d4ed8;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;">
+                    <i class="fas fa-volume-xmark"></i>
+                </button>
+                <button class="text-2xl" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Menú Móvil -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t px-6 py-4 space-y-4">
+            <a href="#inicio" class="block hover:text-blue-500">Inicio</a>
+            <a href="#servicios" class="block hover:text-blue-500">Servicios</a>
+            <a href="#tienda" class="block hover:text-blue-500">Tienda</a>
+            <a href="#contacto" class="block hover:text-blue-500">Contacto</a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="inicio" class="hero-bg h-[600px] flex items-center justify-center text-center text-white px-6">
+        <div class="max-w-3xl">
+            <h1 class="text-5xl md:text-6xl font-extrabold mb-6">Bienestar</h1>
+            <p class="text-xl mb-8 opacity-90">Salud, bienestar y amor para tus mascotas,,Cuidamos a quienes más quieres</p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+            </div>
+        </div>
+    </section>
+
+    <!-- Servicios -->
+    <section id="servicios" class="py-20 container mx-auto px-6">
+        <div class="text-center mb-16">
+            <h2 class="text-4xl font-bold text-slate-900 mb-4">Servicios Integrales</h2>
+            <div class="w-20 h-1 bg-blue-500 mx-auto"></div>
+            <p class="mt-4 text-slate-600 max-w-2xl mx-auto">Ofrecemos todo lo necesario para que tu mejor amigo crezca sano y feliz.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+            <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 service-card text-center">
+                <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-syringe text-blue-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold mb-4">Vacunaciones</h3>
+                <a href="galeria.html" class="text-blue-500 hover:underline mb-6 block">Ver más</a>
+                <p class="text-slate-600 mb-6">Protocolos de vacunación completos para prevenir enfermedades y mantener a tu mascota protegida.</p>
+            </div>
+
+            <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 service-card text-center">
+                <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-bath text-green-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold mb-4">Bañado y Estética</h3>
+                <p class="text-slate-600 mb-6">Peluquería canina, corte de uñas y baños medicados realizados por profesionales con paciencia y cariño.</p>
+            </div>
+
+            <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 service-card text-center">
+                <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-stethoscope text-purple-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold mb-4">Consulta Médica</h3>
+                <p class="text-slate-600 mb-6">Revisiones generales, diagnósticos y tratamientos especializados para cualquier síntoma o malestar.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tienda de Alimentos -->
+    <section id="tienda" class="py-20 bg-blue-50">
+        <div class="container mx-auto px-6 text-center">
+            <h2 class="text-4xl font-bold text-slate-900 mb-4">Tienda</h2>
+            <p class="text-slate-600 mb-12">Las mejores marcas para tu mascota</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="bg-white rounded-xl overflow-hidden shadow-md group">
+                    <div class="h-48 overflow-hidden bg-gray-200">
+                        <a href="ejercicio html js y css.html">
+                            <img src="imagenes/alimento.jpg" alt="Alimento Premium" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                        </a>
+                    </div>
+                    <div class="p-4">
+                        <span class="text-xs text-blue-500 font-bold uppercase tracking-wider">Alimentos</span>
+                        <h4 class="text-lg font-bold mt-1">Royal Canin - Pedigree - Hills - más...</h4>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl overflow-hidden shadow-md group">
+                    <div class="h-48 overflow-hidden bg-gray-200">
+                       <a href="tiendamedicina.html" >
+                            <img src="imagenes/medicamento2.jpg" alt="Medicamento" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                        </a>
+                    </div>
+                    <div class="p-4">
+                        <span class="text-xs text-blue-500 font-bold uppercase tracking-wider">Medicamentos</span>
+                        <h4 class="text-lg font-bold mt-1">Bayer Animal Health - Bravecto - Nexgard - más...</h4>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl overflow-hidden shadow-md group">
+                    <div class="h-48 overflow-hidden bg-gray-200">
+                        <a href="tiendaestetica.html" >
+                            <img src="imagenes/estetica.jpg" alt="Estetica" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                        </a>
+                    </div>
+                    <div class="p-4">
+                        <span class="text-xs text-blue-500 font-bold uppercase tracking-wider">Estética</span>
+                        <h4 class="text-lg font-bold mt-1">Ropa - correas - accesorios - juguetes - Más...</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Nosotros y Contacto -->
+    <section id="nosotros" class="py-20 container mx-auto px-6">
+        <h2 class="text-4xl font-bold mb-6 text-center">Nosotros</h2>
+        <p class="text-slate-600 mb-8 text-center">Conocenos más.</p>
+        <div class="bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col lg:flex-row">
+            <div class="lg:w-1/2 p-10 md:p-16">
+                <h2 class="text-4xl font-bold text-slate-900 mb-4 text-center">Misión</h2>
+                <p class="text-slate-600 mb-6">Brindar atención integral a las mascotas a través de servicios médicos, terapéuticos y de bienestar, con un enfoque profesional, humano y amoroso que garantice su salud, recuperación y calidad de vida, fortaleciendo al mismo tiempo el vínculo entre las mascotas y sus familias.</p>
+                <h2 class="text-4xl font-bold text-slate-900 mb-4 text-center">Visión</h2>
+                <p class="text-slate-600 mb-6">Ser un centro de referencia en el cuidado integral de mascotas, reconocido por la calidad de nuestros servicios médicos, terapéuticos y de bienestar, así como por nuestro compromiso con la innovación, la empatía y el amor por los animales.</p>
+                 <a href="presentación.mp4" target="_blank">
+                    <img src="imagenes/grupo.jpg" alt="CaniPets Logo" class="w-30 h-30 ">
+                </a>
+            </div>
+
+            <div class="lg:w-1/2 bg-blue-600 text-white p-10 md:p-16 flex flex-col justify-center">
+                <h2 class="text-2xl font-bold mb-8 text-center">Política social</h2>
+                <p class="opacity-80 mb-6">En Canipets creemos que el bienestar animal es una responsabilidad compartida. Por eso: Promovemos la educación a tutores sobre el cuidado responsable, apoyamos casos de animales en condición vulnerable cuando está a nuestro alcance, fomentamos el respeto y la empatía hacia todos los seres vivos, trabajamos por mejorar la calidad de vida de cada paciente, sin excepción.</p>
+                <h2 class="text-2xl font-bold mb-8 text-center">Política ambiental</h2>
+                <p class="opacity-80 mb-6">En Canipets entendemos que la salud animal también depende del entorno. Por eso nos comprometemos a: Promover prácticas responsables que reduzcan el impacto ambiental, fomentar el uso consciente de recursos en nuestros servicios, incentivar hábitos sostenibles en nuestros clientes, proteger el entorno que comparten humanos y animales.</p>
+                <h2 class="text-2xl font-bold mb-8 text-center">Política de calidad</h2>
+                <p class="opacity-80 mb-6">La Clínica Veterinaria Canipets se compromete a brindar atención integral y de calidad, garantizando el bienestar animal mediante un servicio ético, profesional y oportuno. Promovemos la mejora continua, el cumplimiento de la normativa y la satisfacción de nuestros clientes, fortaleciendo la confianza y el cuidado responsable de las mascotas.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contacto -->
+    <section id="contacto" class="py-20 bg-blue-50">
+        <div class="container mx-auto px-6">
+            <div class="bg-blue-600 text-white p-10 md:p-16 rounded-3xl flex flex-col lg:flex-row gap-10">
+                <div class="lg:w-1/2">
+                    <h3 class="text-2xl font-bold mb-8">Información de contacto</h3>
+                    <div class="space-y-6">
+                        <div class="flex items-start space-x-4">
+                            <i class="fas fa-map-marker-alt text-xl mt-1"></i>
+                            <div>
+                                <p class="font-bold">Ubicación</p>
+                                <p class="opacity-80">Dg. 26k #83-02, Marroquin II, Cali, Valle del Cauca</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-4">
+                            <i class="fas fa-phone-alt text-xl mt-1"></i>
+                            <div>
+                                <p class="font-bold">Teléfono</p>
+                                <p class="opacity-80">+310 5715690</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-4">
+                            <i class="fas fa-clock text-xl mt-1"></i>
+                            <div>
+                                <p class="font-bold">Horarios</p>
+                                <p class="opacity-80">Lun - Vie: 8:00 AM - 9:40 PM<br>Sáb: 8:00 AM - 9:40 PM &nbsp; Dom: 9:00 AM - 5:30 PM</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-12">
+                        <p class="font-bold mb-4">Síguenos</p>
+                        <div class="flex space-x-4">
+                            <a href="https://hu-hu.facebook.com/canipetsvet/" target="_blank" class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center hover:bg-white/40 transition">
+                                <i class="fab fa-facebook-f"></i>
+                            </a>
+                            <a href="https://instagram.com/veterinariacanipets" target="_blank" rel="noopener noreferrer" class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center hover:bg-white/40 transition">
+                                <i class="fab fa-instagram"></i>
+                            </a>
+                            <a href="https://wa.me/573105715690" target="_blank" class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center hover:bg-white/40 transition">
+                                <i class="fab fa-whatsapp"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="lg:w-1/2 h-72 lg:h-auto overflow-hidden rounded-2xl">
+                     <img src="imagenes/logo.jpg" alt="CaniPets Logo" class="w-30 h-30 ">
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-white py-12">
+        <div class="container mx-auto px-6">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center space-x-2 mb-6 md:mb-0">
+                    <img src="imagenes/logo.jpg" alt="CaniPets Logo" class="w-8 h-8 rounded-full">
+                    <span class="text-2xl font-bold">CaniPets</span>
+                </div>
+                <p class="text-slate-400 text-sm">© 2025 CaniPets Veterinaria. Todos los derechos reservados.</p>
+                <div class="flex space-x-6 mt-6 md:mt-0 text-slate-400 text-sm">
+                    <a href="#" class="hover:text-white transition">Privacidad</a>
+                    <a href="#" class="hover:text-white transition">Términos</a>
+                    <a href="#" class="hover:text-white transition">Cookies</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const audio = document.getElementById('bg-audio');
+            const btnNav = document.getElementById('audio-btn-nav');
+            const btnMobile = document.getElementById('audio-btn-mobile');
+            const label = document.getElementById('audio-label');
+            const volumeSlider = document.getElementById('volume-slider');
+            let playing = false;
+
+            // Volumen inicial
+            audio.volume = parseFloat(volumeSlider.value);
+
+            // Slider de volumen
+            volumeSlider.addEventListener('input', function () {
+                audio.volume = parseFloat(this.value);
+            });
+
+            function setPlaying(state) {
+                playing = state;
+                if (state) {
+                    // Botón navbar
+                    btnNav.classList.add('playing');
+                    label.textContent = 'Pausar';
+                    // Botón mobile
+                    btnMobile.style.background = '#f0fdf4';
+                    btnMobile.style.borderColor = '#86efac';
+                    btnMobile.style.color = '#15803d';
+                    btnMobile.innerHTML = '<i class="fas fa-volume-high"></i>';
+                } else {
+                    btnNav.classList.remove('playing');
+                    label.textContent = 'Música';
+                    btnMobile.style.background = '#eff6ff';
+                    btnMobile.style.borderColor = '#bfdbfe';
+                    btnMobile.style.color = '#1d4ed8';
+                    btnMobile.innerHTML = '<i class="fas fa-volume-xmark"></i>';
+                }
+            }
+
+            function toggleAudio() {
+                if (!playing) {
+                    audio.play().then(() => setPlaying(true)).catch(() => {});
+                } else {
+                    audio.pause();
+                    setPlaying(false);
+                }
+            }
+
+            btnNav.addEventListener('click', toggleAudio);
+            btnMobile.addEventListener('click', toggleAudio);
+
+            // Intentar autoplay
+            audio.play().then(() => setPlaying(true)).catch(() => {});
+        });
+    </script>
+</body>
+</html>
